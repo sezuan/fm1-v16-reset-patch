@@ -71,6 +71,10 @@ can check it:
 python3 tools/check_backup.py YOUR-BACKUP.bin
 ```
 
+Coming from V15, or thinking of going back to it? Read
+[V16-DATA-MIGRATION.md](V16-DATA-MIGRATION.md) first: installing only the V15 firmware breaks your
+presets.
+
 ### 4. Install it
 
 ```sh
@@ -237,6 +241,7 @@ python3 tools/fm1-install.py FM-1_016-resetfix.fwsc YOUR-BACKUP.bin test.bin
 | `tools/heap.py` | shows the firmware's heap in a RAM dump |
 | `tools/fwsc.py` | the package, checksum and bank store formats, shared by the tools |
 | `patches/` | the patch for fm1-emu 0.6.0 |
+| `V16-DATA-MIGRATION.md` | what happens to the presets between V15 and V16, up, down and up again |
 | `AGENTS.md` | the same findings as instructions for AI coding agents |
 
 ## Credits

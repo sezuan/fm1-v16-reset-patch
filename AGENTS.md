@@ -109,6 +109,8 @@ Reset bank C: GLO, SELECT +4, KNOB2 +1, KNOB3 +1, SELECT +1. In the panel KNOB1-
 - Without `FM1_FAST_TO`, fm1-emu steps every instruction; a few emulated seconds take many minutes.
 - A clean boot of the package formats its storage. Flash writes alone do not prove a reset worked.
 - PRESETS turns depend on timing, so a replay of `--state played` can end on another preset.
+- V16 converts V15 data only when it finds no slots of its own. See
+  [V16-DATA-MIGRATION.md](V16-DATA-MIGRATION.md).
 - Several builds call themselves "015". Compare checksums, not version numbers.
 
 ## Changing the code
