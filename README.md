@@ -29,7 +29,7 @@ You need Python 3.8 or newer. Building the file needs no other packages.
 ### 1. Get the original firmware
 
 Download `FM-1.fwsc`, version V16 (2026-10-21), from the
-[M-VAVE download page](https://m-vave.com/download) and check it:
+[M-VAVE download page](https://www.m-vave.com/download) and check it:
 
 ```sh
 sha256sum FM-1.fwsc                      # Linux
