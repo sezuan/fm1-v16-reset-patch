@@ -1,0 +1,110 @@
+diff --git a/crates/fm1-emu/src/main.rs b/crates/fm1-emu/src/main.rs
+index 6fe331f..b9e32ec 100644
+--- a/crates/fm1-emu/src/main.rs
++++ b/crates/fm1-emu/src/main.rs
+@@ -399,10 +399,13 @@ fn main() -> ExitCode {
+             return ExitCode::FAILURE;
+         }
+     };
++    // FM1_FAST_TO=MS: run compiled, as fm1-live does, up to MS; every instruction is stepped from there on
++    let fast_to: Option<u64> = std::env::var("FM1_FAST_TO").ok().and_then(|v| v.parse().ok());
+     let opts = machine::Options {
+         ram_size: args.ram,
+         // (every instruction is stepped here, to be traced: none is skipped, none compiled)
+-        skip_idle: false,
++        skip_idle: fast_to.is_some(),
++        jit: fast_to.is_some(),
+         // the SPL hands cpu0 over in user mode: crt0s set `sp` and then a different `ssp`
+         // (the stock app's two stacks, Felucca's _ustack/_sstack); cpu1 starts in supervisor mode
+         // (the stock stub leaves it with `rti`). FM1_SUPERVISOR_START: the old single stack.
+@@ -412,40 +415,49 @@ fn main() -> ExitCode {
+         flash_part: args.flash_part,
+         cpu1_survives: args.cpu1_survives,
+         flaky_core1: args.flaky_core1.map(|rate| (rate, args.seed.unwrap_or(1))),
+-        sfc: false,
++        // (a package with --raw-flash: the SFC as the loader leaves it, as fm1-live --flash has it)
++        sfc: args.fwsc.is_some() && raw_flash.is_some(),
+         ..Default::default()
+     };
+     // The boot is the front ends' one (fm1_soc::machine: r0 -> the SPL's boot-parameter struct, an
+     // all-zero pair near the top of RAM unless a package brings the real ones); the cores and the
+     // SoC are then stepped by this program's own loop.
+     let boots_package = stock.is_some();
+-    let machine::Machine { mut cpu, mut soc, .. } = match stock {
++    let mut m = match stock {
+         // (the window and the entry as settled above)
+         Some(st) => machine::Machine::from_stock(fm1_soc::Stock { xip: image, entry: args.entry, ..st }, &opts),
+         None => machine::Machine::from_image(image, args.entry, &opts),
+     };
+-    // (a package's flash chip is its own, all of it: with one, these would leave nothing on it)
++    // a package with --raw-flash: that chip in place of the package's, as fm1-live --flash
++    if let (true, Some(raw)) = (boots_package, &raw_flash) {
++        if raw.len() != fm1_soc::FLASH_SIZE {
++            eprintln!("error: --raw-flash: not a {} byte flash image", fm1_soc::FLASH_SIZE);
++            return ExitCode::FAILURE;
++        }
++        m.soc.restore_flash(raw);
++        println!("raw flash laid over the package");
++    }
+     if !boots_package {
+         if let Some(f) = &flash_image {
+-            soc.flash.load(f);
++            m.soc.flash.load(f);
+         }
+         if let Some(raw) = &raw_flash {
+-            soc.flash.load(raw);
++            m.soc.flash.load(raw);
+         }
+         if let Some(f) = &flash_image {
+             // a whole flash image: the stock firmware, which reads the SPL's boot parameters
+-            cpu.regs[0] = fm1_soc::write_boot_info(&mut soc, machine::BOOT_PARAMS, f);
++            m.cpu.regs[0] = fm1_soc::write_boot_info(&mut m.soc, machine::BOOT_PARAMS, f);
+         }
+     }
+     if let Some(ms) = args.ms {
+-        args.steps = soc.periph.cycle_of_ms(ms);
++        args.steps = m.soc.periph.cycle_of_ms(ms);
+     }
+     for k in &args.keys {
+-        match parse_key_script(k, soc.board) {
++        match parse_key_script(k, m.soc.board) {
+             Some(evs) => {
+                 for (ms, a) in evs {
+-                    let at = soc.periph.cycle_of_ms(ms);
+-                    soc.periph.script.push_back((at, a));
++                    let at = m.soc.periph.cycle_of_ms(ms);
++                    m.soc.periph.script.push_back((at, a));
+                 }
+             }
+             None => {
+@@ -454,7 +466,19 @@ fn main() -> ExitCode {
+             }
+         }
+     }
+-    soc.periph.script.make_contiguous().sort_by_key(|(c, _)| *c);
++    m.soc.periph.script.make_contiguous().sort_by_key(|(c, _)| *c);
++    if let Some(ms) = fast_to {
++        let end = m.soc.periph.cycle_of_ms(ms);
++        while m.soc.periph.cycles < end {
++            if let Err(e) = m.run(4096) {
++                eprintln!("error: halted in the fast part: {e}");
++                return ExitCode::FAILURE;
++            }
++        }
++        args.steps = args.steps.saturating_sub(m.soc.periph.cycles);
++        println!("ran compiled to {} ms, stepping from here", m.soc.periph.ms());
++    }
++    let machine::Machine { cpu, cpu1, mut soc, .. } = m;
+     let mut snaps: Vec<u64> = args.snap.clone();
+     snaps.sort_unstable();
+     let mut irq_count: u64 = 0;
+@@ -466,7 +490,8 @@ fn main() -> ExitCode {
+     // cpu1 (core id 1) is held until cpu0 releases it with `0x10008 |= 8`
+     // in cpu1_boot_start; it then boots from the vector at 0x02000098.
+     let mut cpus: Vec<Cpu> = vec![cpu];
+-    let mut cpu1_started = false;
++    let mut cpu1_started = cpu1.is_some();
++    cpus.extend(cpu1);
+     let mut report_core = 0usize;
+ 
+     if !args.quiet {

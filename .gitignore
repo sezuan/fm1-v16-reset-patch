@@ -1,0 +1,16 @@
+# Firmware, flash dumps, RAM dumps and code windows are M-VAVE's or somebody's private data:
+# never commit them.
+*.fwsc
+*.bin
+*.flash
+*.syx
+*.boot
+*.lst
+# runs of the tools
+/run*/
+/out*/
+/fm1-emu/
+/fm1-live*
+/work/
+__pycache__/
+*.pyc
