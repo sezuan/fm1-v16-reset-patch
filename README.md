@@ -1,17 +1,11 @@
-# FM-1 V16: "Reset Patches" fix
-
-An unofficial patch for the stock **V16** firmware (`FM-1 016`) of the **M-VAVE FM-1**. In the
-original, **GLO > page 5/5 > Reset Patches** always ended with "Bank C Not Reset" in our tests. With
-the patch the reset works for all four banks.
-
-## Disclaimer (a.k.a. "You Did This to Yourself")
+# Disclaimer (a.k.a. "You Did This to Yourself")
 
 > [!WARNING]
 > This is an **unofficial** patch for the M-VAVE FM-1 firmware. It is not made, endorsed or supported by M-VAVE, so please don't send them your sad emails.
 
 It is provided **"as is", with no warranty of any kind**. It might work. It might crash, hang, eat your presets, mangle your settings, make noises no FM algorithm was ever meant to make, or turn your pocket synth into a very small, very quiet paperweight.
 
-### By flashing it, you agree that
+## By flashing it, you agree that
 
 - You read this. *(We both know you skimmed it.)*
 - Anything that breaks is yours to keep.
@@ -21,6 +15,12 @@ It is provided **"as is", with no warranty of any kind**. It might work. It migh
 
 > [!TIP]
 > If any of this worries you, the solution is simple: **don't flash it.** Your FM-1 is perfectly happy the way it is. Probably.
+
+# FM-1 V16: "Reset Patches" fix
+
+An unofficial patch for the stock **V16** firmware (`FM-1 016`) of the **M-VAVE FM-1**. In the
+original, **GLO > page 5/5 > Reset Patches** always ended with "Bank C Not Reset" in our tests. With
+the patch the reset works for all four banks.
 
 ![Left: the original says Bank C Not Reset. Right: the patched firmware says Bank Reset](docs/before-after.png)
 
